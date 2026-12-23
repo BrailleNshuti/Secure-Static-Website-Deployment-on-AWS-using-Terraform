@@ -1,6 +1,6 @@
 # AWS S3 + CloudFront Static Website Deployment with Terraform
 
-Reproducible Infrastructure-as-Code (IaC) configuration that provisions an Amazon S3 static website fronted by an Amazon CloudFront global CDN distribution using Terraform.
+Terraform learning example for an S3 bucket and CloudFront distribution. The infrastructure code originates from [Project-AWS by Ahmet Nasri](https://github.com/Ahmetnasri/Project-AWS), under the Apache 2.0 license. The original implementation and contributor history are preserved. This repository changes the default bucket name and provides additional documentation; it is not an independently authored infrastructure design. The S3 bucket is publicly readable, and the CloudFront custom origin uses HTTP. This is not a secure production configuration.
 
 ## Architecture
 
@@ -56,7 +56,7 @@ flowchart LR
 
 1. **Viewer HTTPS Enforcement**: CloudFront sets `viewer_protocol_policy = "redirect-to-https"`, ensuring clients never browse over unencrypted HTTP.
 2. **Minimal Attack Surface**: Only GET and HEAD methods are allowed at the CDN edge; cookies and query strings are stripped (`forward = "none"`) to maximize cache hit ratio and prevent cache-key poisoning.
-3. **No Hardcoded Credentials**: The AWS provider reads credentials strictly from the environment or shared AWS credentials profile, and .gitignore excludes .terraform/, *.tfstate, and *.tfvars.
+3. **No Hardcoded Credentials**: The AWS provider reads credentials strictly from the environment or shared AWS credentials profile, and .gitignore excludes .terraform/ and Terraform state files. Never commit credentials or sensitive variable files; the current ignore list does not cover every such file.
 4. **Public S3 Website Endpoint vs. CloudFront Origin Access Control (OAC)**:
-   - *Current lab configuration (main.tf)*: Uses S3 static website hosting with a read-only s3:GetObject bucket policy so both the direct S3 website endpoint and CloudFront URL can be inspected side-by-side.
+   - *Current lab configuration (main.tf)*: Uses S3 static website hosting with a read-only s3:GetObject bucket policy ; CloudFront uses the regional bucket domain as its custom origin, not the S3 website endpoint. Error-page behavior through CloudFront is not verified.
    - *Production hardening path*: Set all four aws_s3_bucket_public_access_block flags to 	rue, replace the custom HTTP origin with aws_cloudfront_origin_access_control (SigV4 signing), and restrict the S3 bucket policy principal strictly to cloudfront.amazonaws.com (AWS:SourceArn matching the distribution ARN) so users cannot bypass CloudFront.
